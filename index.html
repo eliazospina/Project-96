@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Project '96</title>
+<link rel="icon" href="Project '96 icon 8-bit.png">
+<style>
+body { margin:0; font-family:Tahoma; overflow:hidden; background: #008080; }
+#boot { position:fixed; width:100%; height:100%; background:black; color:lime; font-family:monospace; padding:20px; z-index: 20000; }
+#desktop { width:100vw; height:100vh; background:url('Clouds.png') center/cover; display:none; position:relative; }
+
+/* Desktop Icons */
+.icon { position:absolute; width:85px; height:85px; text-align:center; color:white; cursor:pointer; padding: 5px; user-select: none; z-index: 5; }
+.icon:hover { background: rgba(0, 0, 128, 0.2); outline: 1px dotted white; }
+.icon img { width:32px; height: 32px; display: block; margin: 0 auto 4px; pointer-events: none; }
+.icon span { font-size:11px; text-shadow: 1px 1px 1px black; display: block; pointer-events: none; }
+.pinball-img { width:32px; height:32px; background: yellow; border-radius: 50%; border: 2px solid #000; margin: 0 auto 4px; }
+
+/* Window System */
+.window { position:absolute; min-width:300px; background:#c0c0c0; border:2px outset white; box-shadow: 2px 2px 10px rgba(0,0,0,0.3); display: flex; flex-direction: column; }
+.titlebar { background:navy; color:white; padding:4px 6px; cursor:move; display:flex; justify-content:space-between; font-weight: bold; font-size: 12px; align-items: center; }
+.closeBtn { background:#c0c0c0; color: black; width:16px; height: 14px; line-height: 14px; text-align:center; cursor:pointer; border: 1px outset white; font-weight: bold; font-size: 10px; }
+.win-content { padding: 10px; overflow: auto; flex-grow: 1; height: 100%; }
+
+/* Browser Specific UI */
+.browser-ui { display: flex; flex-direction: column; height: 450px; background: #c0c0c0; border: 1px inset gray; }
+.browser-tabs { display: flex; background: #808080; padding: 2px 2px 0 2px; gap: 2px; }
+.tab { padding: 4px 12px; background: #c0c0c0; border: 1px outset white; border-bottom: none; font-size: 11px; cursor: pointer; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab.active { background: #eee; font-weight: bold; }
+.browser-address-bar { display: flex; padding: 4px; gap: 5px; background: #c0c0c0; border-bottom: 1px solid gray; }
+.url-input { flex-grow: 1; border: 1px inset gray; padding: 2px 5px; font-size: 12px; font-family: sans-serif; }
+.go-btn { padding: 2px 10px; font-size: 11px; cursor: pointer; border: 1px outset white; background: #c0c0c0; }
+
+.browser-frame-container { flex-grow: 1; background: white; position: relative; }
+.browser-frame { width: 100%; height: 100%; border: none; display: none; }
+.browser-frame.active { display: block; }
+
+/* Taskbar */
+#taskbar { position:absolute; bottom:0; width:100%; height:40px; background:#c0c0c0; display:flex; align-items:center; border-top: 2px solid white; z-index: 10000; }
+#taskApps { display:flex; height: 100%; align-items: center; }
+.taskItem { margin:2px; padding:3px 8px; border:2px outset white; cursor:pointer; min-width: 80px; background: #c0c0c0; font-size: 11px; display: flex; align-items: center; }
+#startBtn { margin:2px 10px 2px 2px; padding:2px 8px; border:2px outset white; display:flex; align-items:center; cursor:pointer; font-weight:bold; background:#c0c0c0; }
+#startMenu { position:absolute; bottom:40px; left:0; width:220px; background:#c0c0c0; border:2px outset white; display:none; z-index: 10001; }
+.menuItem { padding:8px 10px 8px 40px; cursor:pointer; font-size: 12px; }
+.menuItem:hover { background:navy; color:white; }
+
+/* App UI Elements */
+.explorer-main { display: flex; height: 280px; background: white; border: 2px inset gray; }
+.explorer-sidebar { width: 110px; background: #eee; border-right: 1px solid #888; padding: 10px; font-size: 11px; }
+.explorer-files { flex-grow: 1; padding: 10px; display: flex; flex-wrap: wrap; gap: 15px; overflow-y: auto; align-content: flex-start; }
+.file-item-ex { width: 65px; text-align: center; cursor: pointer; font-size: 10px; color: black; }
+.file-item-ex img { width: 32px; height: 32px; display: block; margin: 0 auto; object-fit: contain; }
+.color-grid { display: grid; grid-template-columns: repeat(11, 1fr); gap: 2px; background: #808080; padding: 2px; border: 1px inset white; margin-top: 5px; }
+.color-swatch { width: 16px; height: 16px; border: 1px solid black; cursor: pointer; }
+.wallBtn { margin:4px 0; padding:6px; border:2px outset white; background:#c0c0c0; cursor:pointer; display: block; width: 100%; text-align: left; font-size: 11px; }
+.dos-box { background: black; color: lime; font-family: monospace; height: 180px; padding: 10px; overflow-y: auto; font-size: 12px; }
+.dos-input { background: black; color: lime; border: none; outline: none; width: 100%; font-family: monospace; }
+.python-shell { background: #1e1e1e; color: #00ff00; font-family: monospace; height: 140px; padding: 10px; overflow-y: auto; border: 2px inset gray; }
+</style>
+</head>
+<body>
+
+<audio id="sndStartup" src="Project '96 Startup.wav"></audio>
+<audio id="sndShutdown" src="Project '96 Shutdown.wav"></audio>
+
+<div id="boot"><div id="bootText">Starting MS-DOS...</div></div>
+
+<div id="desktop">
+    <div class="icon" style="top:20px;left:20px" data-app="Explorer">
+        <img src="https://win98icons.alexmeub.com/icons/png/computer_explorer-4.png"><span>File Explorer</span>
+    </div>
+    <div class="icon" style="top:110px;left:20px" data-app="Chrome">
+        <img src="https://win98icons.alexmeub.com/icons/png/world-3.png"><span>Google Chrome</span>
+    </div>
+    <div class="icon" style="top:200px;left:20px" data-app="Python">
+        <img src="https://www.liquidweb.com/wp-content/uploads/2024/03/python-logo-3.png"><span>Python 3.14</span>
+    </div>
+    <div class="icon" style="top:290px;left:20px" data-app="Vm">
+        <img src="https://win98icons.alexmeub.com/icons/png/modem-0.png"><span>Virtual VM</span>
+    </div>
+    <div class="icon" style="top:20px;left:110px" data-app="Paint">
+        <img src="https://win98icons.alexmeub.com/icons/png/paint_old-0.png"><span>MS Paint</span>
+    </div>
+    <div class="icon" style="top:110px;left:110px" data-app="Notepad">
+        <img src="https://win98icons.alexmeub.com/icons/png/notepad-0.png"><span>Notepad</span>
+    </div>
+    <div class="icon" style="top:200px;left:110px" data-app="Pinball">
+        <div class="pinball-img"></div><span>Pinball</span>
+    </div>
+    <div class="icon" style="top:290px;left:110px" data-app="Dos">
+        <img src="https://win98icons.alexmeub.com/icons/png/ms_dos-0.png"><span>MS-DOS</span>
+    </div>
+    <div class="icon" style="top:380px;left:20px" data-app="Display">
+        <img src="https://winaero.com/blog/wp-content/uploads/2015/08/Display-icon.png"><span>Display Props</span>
+    </div>
+
+    <div id="taskbar">
+        <div id="startBtn"><img src="Project '96 icon 8-bit.png" height="18"> Start</div>
+        <div id="taskApps"></div>
+    </div>
+
+    <div id="startMenu">
+        <div class="menuItem" onclick="openExplorer()">File Explorer</div>
+        <div class="menuItem" onclick="openChrome()">Google Chrome</div>
+        <div class="menuItem" onclick="openPinball()">Pinball</div>
+        <div class="menuItem" onclick="openVm()">Virtual Machine</div>
+        <div class="menuItem" onclick="openDos()">MS-DOS Prompt</div>
+        <div class="menuItem" onclick="openPaint()">MS Paint</div>
+        <div class="menuItem" onclick="openPython()">Python 3.14</div>
+        <div class="menuItem" onclick="openNotepad()">Notepad</div>
+        <div class="menuItem" onclick="openDisplay()">Display Properties</div>
+        <div class="menuItem" onclick="openRun()">Run...</div>
+        <hr>
+        <div class="menuItem" onclick="restart()">Restart</div>
+        <div class="menuItem" onclick="shutdown()">Shut Down...</div>
+    </div>
+</div>
+
+<script>
+let z = 100;
+let tabCount = 0;
+const desktop = document.getElementById("desktop");
+const taskApps = document.getElementById("taskApps");
+const startMenu = document.getElementById("startMenu");
+
+/* Boot Engine */
+setTimeout(()=> { document.getElementById("bootText").innerText="Starting Project '96..."; }, 800);
+setTimeout(()=>{
+    document.getElementById("boot").style.display="none";
+    desktop.style.display="block";
+    document.getElementById("sndStartup").play().catch(e=>{});
+    let saved = localStorage.getItem("wall");
+    if(saved) setWall(saved);
+},1800);
+
+/* Window Logic */
+function bringToFront(w) { z++; w.style.zIndex = z; }
+
+function makeDraggable(el, handle) {
+    let ox, oy;
+    handle.onmousedown = e => {
+        if(e.target.className === 'closeBtn') return;
+        bringToFront(el);
+        ox = e.clientX - el.offsetLeft; oy = e.clientY - el.offsetTop;
+        document.onmousemove = ev => {
+            el.style.left = (ev.clientX - ox) + "px"; el.style.top = (ev.clientY - oy) + "px";
+        };
+        document.onmouseup = () => { document.onmousemove = null; };
+    };
+}
+
+document.querySelectorAll('.icon').forEach(icon => {
+    makeDraggable(icon, icon);
+    icon.ondblclick = () => { window['open' + icon.getAttribute('data-app')](); };
+});
+
+function win(title, html, width=450){
+    let w = document.createElement("div");
+    w.className = "window"; bringToFront(w);
+    w.style.width = width+"px"; w.style.top = (100 + (z%10)*10) + "px"; w.style.left = (150 + (z%10)*10) + "px";
+    w.innerHTML = `<div class="titlebar"><span>${title}</span><div class="closeBtn">x</div></div><div class="win-content">${html}</div>`;
+    w.onmousedown = () => bringToFront(w);
+    desktop.appendChild(w);
+    makeDraggable(w, w.querySelector(".titlebar"));
+    let t = document.createElement("div");
+    t.className = "taskItem"; t.innerText = title; taskApps.appendChild(t);
+    t.onclick = () => bringToFront(w);
+    w.querySelector(".closeBtn").onclick = () => { w.remove(); t.remove(); };
+    return w;
+}
+
+/* --- GOOGLE CHROME --- */
+function openChrome() {
+    const chromeHtml = `
+        <div class="browser-ui">
+            <div class="browser-tabs" id="tabList">
+                <div class="tab" onclick="addTab(this)">+ New Tab</div>
+            </div>
+            <div class="browser-address-bar">
+                <input type="text" class="url-input" id="browserUrl" value="https://www.bing.com">
+                <button class="go-btn" onclick="navigateBrowser(this)">Go</button>
+            </div>
+            <div class="browser-frame-container" id="frameList"></div>
+        </div>
+    `;
+    const w = win("Google Chrome", chromeHtml, 700);
+    addTab(w.querySelector('.tab')); 
+}
+
+function addTab(btn) {
+    const container = btn.closest('.browser-ui');
+    const tabList = container.querySelector('#tabList');
+    const frameList = container.querySelector('#frameList');
+    const id = "tab-" + (++tabCount);
+
+    const newTab = document.createElement('div');
+    newTab.className = 'tab';
+    newTab.id = 'btn-' + id;
+    newTab.innerText = "New Tab";
+    newTab.onclick = () => switchTab(container, id);
+    tabList.insertBefore(newTab, tabList.lastElementChild);
+
+    const newFrame = document.createElement('iframe');
+    newFrame.className = 'browser-frame';
+    newFrame.id = id;
+    newFrame.src = "https://www.bing.com";
+    frameList.appendChild(newFrame);
+
+    switchTab(container, id);
+}
+
+function switchTab(container, id) {
+    container.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    container.querySelectorAll('.browser-frame').forEach(f => f.classList.remove('active'));
+    container.querySelector('#btn-' + id).classList.add('active');
+    const frame = container.querySelector('#' + id);
+    frame.classList.add('active');
+    container.querySelector('#browserUrl').value = frame.src;
+}
+
+function navigateBrowser(btn) {
+    const container = btn.closest('.browser-ui');
+    let url = container.querySelector('#browserUrl').value;
+    if (!url.startsWith('http')) url = 'https://' + url;
+    const activeFrame = container.querySelector('.browser-frame.active');
+    const activeTab = container.querySelector('.tab.active');
+    activeFrame.src = url;
+    activeTab.innerText = url.split('//')[1].substring(0, 10) + "...";
+}
+
+/* --- RUN COMMAND (WINVER) --- */
+function openRun() {
+    win("Run", `App: <input id="runIn" style="width:100%"><br><br><button onclick="doRun(this)">OK</button>`, 300);
+}
+function doRun(btn) {
+    let cmd = document.getElementById("runIn").value.toLowerCase().trim();
+    if(cmd === "winver") openWinver();
+    else if(cmd === "paint") openPaint();
+    else if(cmd === "notepad") openNotepad();
+    else if(cmd === "dos") openDos();
+    else if(cmd === "chrome") openChrome();
+    else if(cmd === "explorer") openExplorer();
+    else alert("Cannot find app");
+    btn.closest('.window').remove();
+}
+
+function openWinver() {
+    win("About Project '96", `<center><img src="Project '96 icon 8-bit.png" height="32"><br><b>Project '96</b><br>Version 1.0 (Build 9600)<br>Cloud Storage Active</center>`, 300);
+}
+
+/* --- FILE EXPLORER (CLOUD) --- */
+function openExplorer() {
+    win("Exploring - Documents", `<div class="explorer-main"><div class="explorer-sidebar"><b>Folders</b></div><div class="explorer-files" id="explorerView"></div></div>`, 500);
+    renderFiles();
+}
+
+function renderFiles() {
+    const view = document.getElementById("explorerView");
+    if(!view) return; view.innerHTML = "";
+    
+    let cloud = JSON.parse(localStorage.getItem("p96_cloud") || "[]");
+    
+    // Check if DVD Preview exists, if not, add it as a default
+    const dvdExists = cloud.some(f => f.name === "DVD Pervew.png");
+    if(!dvdExists) {
+        cloud.unshift({name: "DVD Pervew.png", type: "img", data: "DVD Pervew.png"});
+    }
+
+    cloud.forEach(file => {
+        let d = document.createElement("div"); d.className = "file-item-ex";
+        // Use placeholder icon if actual data is missing, otherwise show the image
+        let imgSrc = (file.name === "DVD Pervew.png" && file.data === "DVD Pervew.png") ? "https://win98icons.alexmeub.com/icons/png/cd_drive-3.png" : (file.type==='img' ? file.data : 'https://win98icons.alexmeub.com/icons/png/notepad-0.png');
+        
+        d.innerHTML = `<img src="${imgSrc}"><span>${file.name}</span>`;
+        d.ondblclick = () => {
+            if(file.type==='img') win(file.name, `<img src="${file.data}" style="width:100%" onerror="this.src='https://win98icons.alexmeub.com/icons/png/msg_error-0.png'; this.after(' Image file not found on server.');">`);
+            else win(file.name, `<pre style="background:white;padding:10px;border:1px inset gray;">${file.data}</pre>`);
+        };
+        view.appendChild(d);
+    });
+}
+
+/* --- PINBALL --- */
+function openPinball() {
+    win("Pinball", `<canvas id="pinballCanvas" width="280" height="380"></canvas>`, 300);
+    const canvas = document.getElementById("pinballCanvas"), ctx = canvas.getContext("2d");
+    let ball = { x: 140, y: 50, vx: 2, vy: 2, r: 6 }, lFlip = false, rFlip = false;
+    function loop() {
+        if(!document.getElementById("pinballCanvas")) return;
+        ctx.fillStyle = "#000"; ctx.fillRect(0,0,280,380);
+        ball.x += ball.vx; ball.y += ball.vy; ball.vy += 0.15;
+        if(ball.x < 10 || ball.x > 270) ball.vx *= -1;
+        if(ball.y < 10) ball.vy *= -1;
+        if(ball.y > 340 && ball.x > 50 && ball.x < 120 && lFlip) ball.vy = -6;
+        if(ball.y > 340 && ball.x > 160 && ball.x < 230 && rFlip) ball.vy = -6;
+        if(ball.y > 380) { ball.x = 140; ball.y = 50; ball.vy = 2; }
+        ctx.strokeStyle = "blue"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(50, 350); ctx.lineTo(110, lFlip ? 320 : 360); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(230, 350); ctx.lineTo(170, rFlip ? 320 : 360); ctx.stroke();
+        ctx.fillStyle = "yellow"; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2); ctx.fill();
+        requestAnimationFrame(loop);
+    }
+    window.onkeydown = (e) => { if(e.key==="ArrowLeft") lFlip=true; if(e.key==="ArrowRight") rFlip=true; };
+    window.onkeyup = (e) => { if(e.key==="ArrowLeft") lFlip=false; if(e.key==="ArrowRight") rFlip=false; };
+    loop();
+}
+
+/* --- OTHER APPS --- */
+function openPaint() {
+    win("MS Paint", `<canvas id="pCanvas" width="400" height="200" style="background:white; border:2px inset gray;"></canvas><div class="color-grid" id="pal"></div><button onclick="saveArt(this)">Save</button>`, 440);
+    const colors = ["black","red","blue","green","yellow","purple","orange","gray","white"];
+    colors.forEach(c => {
+        let s = document.createElement("div"); s.className="color-swatch"; s.style.background=c;
+        s.onclick=()=> { window.curCol = c; }; document.getElementById("pal").appendChild(s);
+    });
+    const canv = document.getElementById("pCanvas"), c = canv.getContext("2d");
+    let d = false; window.curCol = "black";
+    canv.onmousedown=()=>d=true; canv.onmouseup=()=>d=false;
+    canv.onmousemove=e=>{ if(d){ c.fillStyle=window.curCol; c.fillRect(e.offsetX,e.offsetY,4,4); }};
+}
+
+function saveArt(btn) {
+    let cloud = JSON.parse(localStorage.getItem("p96_cloud") || "[]");
+    cloud.push({name: "art_" + Date.now() + ".png", type: "img", data: btn.closest('.win-content').querySelector('canvas').toDataURL()});
+    localStorage.setItem("p96_cloud", JSON.stringify(cloud)); 
+    renderFiles();
+}
+
+function openNotepad() { win("Notepad", `<textarea id="txt" style="width:100%;height:180px;"></textarea><br><button onclick="saveTxt(this)">Save</button>`); }
+function saveTxt(btn) {
+    let cloud = JSON.parse(localStorage.getItem("p96_cloud") || "[]");
+    cloud.push({name: "note_" + Date.now() + ".txt", type: "text", data: btn.closest('.win-content').querySelector('textarea').value});
+    localStorage.setItem("p96_cloud", JSON.stringify(cloud)); renderFiles();
+}
+
+function openDos() { win("MS-DOS", `<div class="dos-box" id="db">C:\\>_</div><input class="dos-input" onkeydown="if(event.key==='Enter'){document.getElementById('db').innerHTML+='<br>C:\\\\>'+this.value; this.value='';}">`); }
+function openVm() { win("Virtual Machine", `<iframe src="https://win32.run/" style="width:100%;height:350px;border:none;"></iframe>`, 600); }
+function openPython() { win("Python 3.14", `<div class="python-shell">>>> print("Hello World")</div>`); }
+function openDisplay() { win("Display Properties", `<button class="wallBtn" onclick="setWall('Clouds.png')">Clouds</button><button class="wallBtn" onclick="setWall('Clouds + Logo.png')">Logo</button>`, 300); }
+function setWall(i) { desktop.style.background = "url('"+i+"') center/cover"; localStorage.setItem("wall", i); }
+
+function shutdown() { document.getElementById("sndShutdown").play(); setTimeout(()=>document.body.innerHTML="<h1 style='color:orange;background:black;height:100vh;display:flex;align-items:center;justify-content:center;margin:0;'>Safe to turn off.</h1>",1500); }
+function restart() { location.reload(); }
+
+document.getElementById("startBtn").onclick=(e)=>{ e.stopPropagation(); startMenu.style.display=startMenu.style.display==="block"?"none":"block"; };
+document.onclick=()=>startMenu.style.display="none";
+</script>
+</body>
+</html>
